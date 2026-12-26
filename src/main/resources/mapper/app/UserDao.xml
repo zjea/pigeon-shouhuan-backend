@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.renren.modules.app.dao.UserDao">
+
+    <resultMap id="BaseResultMap" type="io.renren.modules.app.entity.User">
+            <id property="id" column="id" jdbcType="BIGINT"/>
+            <result property="name" column="name" jdbcType="VARCHAR"/>
+            <result property="sex" column="sex" jdbcType="TINYINT"/>
+            <result property="phone" column="phone" jdbcType="VARCHAR"/>
+            <result property="birth" column="birth" jdbcType="DATE"/>
+            <result property="address" column="address" jdbcType="VARCHAR"/>
+            <result property="avatar" column="avatar" jdbcType="VARCHAR"/>
+            <result property="roleId" column="role_id" jdbcType="BIGINT"/>
+            <result property="passwd" column="passwd" jdbcType="VARCHAR"/>
+            <result property="isDisable" column="is_disable" jdbcType="TINYINT"/>
+            <result property="introduce" column="introduce" jdbcType="VARCHAR"/>
+            <result property="gmtCreate" column="gmt_create" jdbcType="TIMESTAMP"/>
+            <result property="gmtModified" column="gmt_modified" jdbcType="TIMESTAMP"/>
+            <result property="version" column="version" jdbcType="INTEGER"/>
+            <result property="isDeleted" column="is_deleted" jdbcType="TINYINT"/>
+            <result property="departmentId" column="department_id" jdbcType="BIGINT"/>
+            <result property="baseId" column="base_id" jdbcType="BIGINT"/>
+            <result property="shedId" column="shed_id" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,name,sex,
+        phone,birth,address,
+        avatar,role_id,passwd,
+        is_disable,introduce,gmt_create,
+        gmt_modified,version,is_deleted,
+        department_id,base_id,shed_id
+    </sql>
+</mapper>

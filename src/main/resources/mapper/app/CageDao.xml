@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.renren.modules.app.dao.CageDao">
+
+    <resultMap id="BaseResultMap" type="io.renren.modules.app.entity.Cage">
+            <id property="id" column="id" jdbcType="BIGINT"/>
+            <result property="shedId" column="shed_id" jdbcType="BIGINT"/>
+            <result property="pigeonId" column="pigeon_id" jdbcType="BIGINT"/>
+            <result property="codes" column="codes" jdbcType="VARCHAR"/>
+            <result property="panelCode" column="panel_code" jdbcType="VARCHAR"/>
+            <result property="number" column="number" jdbcType="INTEGER"/>
+            <result property="columnes" column="columnes" jdbcType="INTEGER"/>
+            <result property="rowes" column="rowes" jdbcType="INTEGER"/>
+            <result property="position" column="position" jdbcType="INTEGER"/>
+            <result property="state" column="state" jdbcType="INTEGER"/>
+            <result property="epoch" column="epoch" jdbcType="INTEGER"/>
+            <result property="layEggTime" column="lay_egg_time" jdbcType="TIMESTAMP"/>
+            <result property="takeOrHatch" column="take_or_hatch" jdbcType="INTEGER"/>
+            <result property="checkOrTakeEggTime" column="check_or_take_egg_time" jdbcType="TIMESTAMP"/>
+            <result property="mergeTime" column="merge_time" jdbcType="TIMESTAMP"/>
+            <result property="checkCubTime" column="check_cub_time" jdbcType="TIMESTAMP"/>
+            <result property="reLayEggTime" column="re_lay_egg_time" jdbcType="TIMESTAMP"/>
+            <result property="cubNumber" column="cub_number" jdbcType="INTEGER"/>
+            <result property="deathTime" column="death_time" jdbcType="TIMESTAMP"/>
+            <result property="deathNumber" column="death_number" jdbcType="INTEGER"/>
+            <result property="resetTime" column="reset_time" jdbcType="TIMESTAMP"/>
+            <result property="ifExist" column="if_exist" jdbcType="INTEGER"/>
+            <result property="gmtCreate" column="gmt_create" jdbcType="TIMESTAMP"/>
+            <result property="gmtModified" column="gmt_modified" jdbcType="TIMESTAMP"/>
+            <result property="isDeleted" column="is_deleted" jdbcType="TINYINT"/>
+            <result property="version" column="version" jdbcType="INTEGER"/>
+            <result property="isAdopted" column="is_adopted" jdbcType="TINYINT"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,shed_id,pigeon_id,
+        codes,panel_code,number,
+        columnes,rowes,position,
+        state,epoch,lay_egg_time,
+        take_or_hatch,check_or_take_egg_time,merge_time,
+        check_cub_time,re_lay_egg_time,cub_number,
+        death_time,death_number,reset_time,
+        if_exist,gmt_create,gmt_modified,
+        is_deleted,version,is_adopted
+    </sql>
+
+
+    <select id="getBreedPigeonEliminationList"
+            resultType="io.renren.modules.app.form.NewBreedPigeonElimination" parameterType="long">
+
+        select
+            c.id,
+            c.number,
+            c.left_right,
+            c.position,
+            c.if_exist,
+            (
+                select count(*)
+                from check_egg_record ccr
+                where ccr.gmt_create &gt;= DATE_SUB(CURDATE(), INTERVAL 2 MONTH)
+                  and ccr.cage_id = c.id
+                  and ccr.egg_state = 3
+            ) as conditionOne,
+            (
+                select count(*)
+                from check_egg_record ccr
+                where ccr.gmt_create &gt;= DATE_SUB(CURDATE(), INTERVAL 2 MONTH)
+                  and ccr.cage_id = c.id
+                  and ccr.egg_state = 2
+            ) as conditionTwo,
+            c.epoch as conditionThree
+        from cage c
+        where c.shed_id = #{shedId}
+        <!-- cageNumModeF=0 表示为1号6笼模式 -->
+        <!-- cageNumModeF=1 表示为1号3笼模式 -->
+        <if test="cageNumModeF != 0" >
+            and c.left_right = 0
+        </if>
+    </select>
+
+
+
+    <select id="getLayEggNum" resultType="java.lang.Integer" parameterType="map">
+        select count(*)
+          from lay_egg_record ler join cage c
+        where ler.cage_id = c.id
+          and ler.is_deleted = 0
+          and c.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            and ler.lay_egg_time like CONCAT('%', #{date}, '%')
+        </if>
+    </select>
+
+
+    <select id="getTakeEggNum" resultType="java.lang.Integer" parameterType="map">
+        select count(*)
+        from take_egg_record ter join cage c
+        where ter.cage_id = c.id
+        and ter.is_deleted = 0
+        and c.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            and ter.gmt_create like CONCAT('%', #{date}, '%')
+        </if>
+
+    </select>
+
+
+    <select id="getLightEggNum" resultType="java.lang.Integer" parameterType="map">
+        select count(*)
+        from check_egg_record cer join cage c
+        where cer.cage_id = c.id
+        and cer.is_deleted = 0
+        and c.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            and cer.gmt_create like CONCAT('%', #{date}, '%')
+        </if>
+    </select>
+
+    <select id="getAdd3Or4CubNum" resultType="java.lang.Integer" parameterType="map">
+        select count(*)
+        from add_child_record acr join cage c
+        where acr.cage_id = c.id
+        and acr.is_deleted = 0
+        and acr.add_child_num = #{type}
+        and c.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            and acr.gmt_create like CONCAT('%', #{date}, '%')
+        </if>
+
+    </select>
+
+    <select id="getErrorNum" resultType="java.lang.Integer" parameterType="map">
+        select count(*)
+        from lay_egg_record ler join cage c
+        where ler.cage_id = c.id
+        and ler.is_deleted = 0
+        and ler.abnormal is not null
+        and c.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            and ler.lay_egg_time like CONCAT('%', #{date}, '%')
+        </if>
+
+    </select>
+
+    <select id="getIsEmptyCageNum" resultType="java.lang.Integer" parameterType="map">
+        select count(*)
+        from cage
+        where is_deleted = 0
+        and if_exist = #{type}
+        and shed_id = #{shedId}
+    </select>
+
+    <select id="getDataReportErrorDatas" resultType="java.util.Map" parameterType="map">
+        SELECT l.abnormal AS name,COUNT(*) AS `value`
+        FROM lay_egg_record l,cage c
+        WHERE l.cage_id = c.id
+        AND c.shed_id = #{shedId}
+        <if test="errorType == '蛋异常'">
+            AND l.abnormal IN ('光蛋','死精','破蛋','沙壳','软壳','小蛋')
+        </if>
+        <if test="errorType == '仔异常'">
+            AND l.abnormal IN ('喂仔差','踩仔','啄羽','死仔')
+        </if>
+        <if test="errorType == '种异常'">
+            AND l.abnormal IN ('不孵蛋/冷蛋','不抱窝','死种')
+        </if>
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            AND l.date like CONCAT('%', #{date}, '%')
+        </if>
+        GROUP BY l.abnormal
+
+    </select>
+</mapper>

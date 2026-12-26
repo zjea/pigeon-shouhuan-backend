@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.renren.modules.app.dao.LayEggRecordDao">
+
+    <resultMap id="BaseResultMap" type="io.renren.modules.app.entity.LayEggRecord">
+            <id property="id" column="id" jdbcType="BIGINT"/>
+            <result property="epoch" column="epoch" jdbcType="INTEGER"/>
+            <result property="pigeonId" column="pigeon_id" jdbcType="BIGINT"/>
+            <result property="layEggTime" column="lay_egg_time" jdbcType="TIMESTAMP"/>
+            <result property="gmtCreate" column="gmt_create" jdbcType="TIMESTAMP"/>
+            <result property="gmtModified" column="gmt_modified" jdbcType="TIMESTAMP"/>
+            <result property="isDeleted" column="is_deleted" jdbcType="TINYINT"/>
+            <result property="version" column="version" jdbcType="SMALLINT"/>
+            <result property="isReEgg" column="is_re_egg" jdbcType="TINYINT"/>
+            <result property="cageId" column="cage_id" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,epoch,pigeon_id,
+        lay_egg_time,gmt_create,gmt_modified,
+        is_deleted,version,is_re_egg,
+        cage_id
+    </sql>
+
+
+    <select id="get3EpochPigeonErrorDatas" resultType="io.renren.modules.app.entity.Do.LayEggRecordDo" parameterType="map">
+        WITH RankedData AS (
+            SELECT
+                t.*, pc.number, pc.left_right, pc.position,
+                ROW_NUMBER() OVER (
+            PARTITION BY t.cage_id
+            ORDER BY t.lay_egg_time DESC
+            ) AS rn
+            FROM lay_egg_record t, cage pc
+            WHERE t.cage_id = pc.id
+              AND pc.is_deleted = 0
+              AND t.is_deleted = 0
+              <if test="cageNumMode != 0 ">
+                  AND pc.left_right = 0
+              </if>
+              AND pc.shed_id = #{shedId}
+        ),
+             FilteredData AS (
+                 SELECT *
+                 FROM RankedData
+                 WHERE rn &lt;= 3 AND abnormal IS NOT NULL
+             ),
+             GroupedData AS (
+                 SELECT
+                     cage_id,
+                     COUNT(*) AS total_count
+                 FROM FilteredData
+                 GROUP BY cage_id
+                 HAVING COUNT(*) = 3
+             )
+        SELECT
+            fd.*
+        FROM FilteredData fd , GroupedData gd
+        WHERE fd.cage_id = gd.cage_id;
+    </select>
+
+</mapper>

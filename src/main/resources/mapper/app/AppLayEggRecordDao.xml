@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="io.renren.modules.app.dao.AppLayEggRecordDao">
+
+<!--    查询产蛋数量-->
+    <select id="getLayEggNum" resultType="int" parameterType="map">
+        SELECT COUNT(l.id)
+        FROM lay_egg_record l,pigeon_cage p
+        WHERE l.pumping_egg IS NOT NULL
+        AND l.create_user_id = #{userId}
+        AND l.cage_id = p.id
+        AND p.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            AND l.date like CONCAT('%', #{date}, '%')
+        </if>
+    </select>
+
+    <!--    查询抽蛋数量-->
+    <select id="getTakeEggNum" resultType="int" parameterType="map">
+        SELECT COUNT(l.id)
+        FROM lay_egg_record l,pigeon_cage p
+        WHERE l.pumping_egg = 1
+        AND l.create_user_id = #{userId}
+        AND l.cage_id = p.id
+        AND p.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            AND l.date like CONCAT('%', #{date}, '%')
+        </if>
+    </select>
+
+    <!--    查询照蛋数量-->
+    <select id="getLightEggNum" resultType="int" parameterType="map">
+        SELECT COUNT(l.id)
+        FROM lay_egg_record l,pigeon_cage p
+        WHERE l.light_egg IS NOT NULL
+        AND l.create_user_id = #{userId}
+        AND l.cage_id = p.id
+        AND p.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            AND l.date like CONCAT('%', #{date}, '%')
+        </if>
+    </select>
+
+    <!--    查询加仔数量-->
+    <select id="getAddCubNum" resultType="int" parameterType="map">
+        SELECT COUNT(l.id)
+        FROM lay_egg_record l,pigeon_cage p
+        WHERE l.add_child = #{type}
+        AND l.create_user_id = #{userId}
+        AND l.cage_id = p.id
+        AND p.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            AND l.date like CONCAT('%', #{date}, '%')
+        </if>
+    </select>
+
+    <!--    查询异常数量-->
+    <select id="getErrorNum" resultType="int" parameterType="map">
+        SELECT COUNT(l.id)
+        FROM lay_egg_record l,pigeon_cage p
+        WHERE l.abnormal IS NOT NULL
+        AND l.create_user_id = #{userId}
+        AND l.cage_id = p.id
+        AND p.shed_id = #{shedId}
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            AND l.date like CONCAT('%', #{date}, '%')
+        </if>
+    </select>
+
+<!--    各类异常的数量-->
+
+    <select id="getErrorDataNum" resultType="hashMap" parameterType="map">
+        SELECT l.abnormal,COUNT(*) AS num
+        FROM lay_egg_record l,pigeon_cage p
+        WHERE l.create_user_id = #{userId}
+        AND l.cage_id = p.id
+        AND p.shed_id = #{shedId}
+        <if test="errorType == '蛋异常'">
+            AND l.abnormal IN ('光蛋','死精','破蛋','沙壳','软壳','小蛋')
+        </if>
+        <if test="errorType == '仔异常'">
+            AND l.abnormal IN ('喂仔差','踩仔','啄羽','死仔')
+        </if>
+        <if test="errorType == '种异常'">
+            AND l.abnormal IN ('不孵蛋/冷蛋','不抱窝','死种')
+        </if>
+        <!-- 根据date添加条件 -->
+        <if test="date != null and date.trim() != ''">
+            AND l.date like CONCAT('%', #{date}, '%')
+        </if>
+        GROUP BY l.abnormal
+    </select>
+
+    <select id="get3EpochPigeonErrorDatas" resultType="io.renren.modules.app.entity.AppLayEggRecordEntity" parameterType="map">
+        WITH RankedData AS (
+            SELECT
+            t.*,
+            ROW_NUMBER() OVER (
+            PARTITION BY t.cage_id
+            ORDER BY t.lay_egg_time DESC
+            ) AS rn
+            FROM lay_egg_record t, cage pc
+            WHERE t.cage_id = pc.id
+            AND pc.is_deleted = 0
+            AND t.is_deleted = 0
+            AND pc.shed_id = #{shedId}
+        ),
+        FilteredData AS (
+            SELECT *
+            FROM RankedData
+            WHERE rn &lt;= 3 AND abnormal IS NOT NULL
+        ),
+        GroupedData AS (
+            SELECT
+            cage_id,
+            COUNT(*) AS total_count
+            FROM FilteredData
+            GROUP BY cage_id
+            HAVING COUNT(*) = 3
+        )
+        SELECT
+            fd.*
+        FROM FilteredData fd , GroupedData gd
+        WHERE fd.cage_id = gd.cage_id;
+    </select>
+
+
+
+</mapper>
